@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋 · Gomoku — 在线对弈平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<style>
+*,*::before,*::after{ margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --glass-bg: rgba(255,255,255,0.06);
+  --glass-border: rgba(255,255,255,0.12);
+  --glass-highlight: rgba(255,255,255,0.08);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255,255,255,0.7);
+  --text-tertiary: rgba(255,255,255,0.45);
+  --accent-red: #ff375f;
+  --accent-orange: #ff6b35;
+  --accent-purple: #af52de;
+  --accent-blue: #5e5ce6;
+  --accent-teal: #64d2ff;
+  --accent-green: #30d158;
+}
+
+body {
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #000;
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-wrapper {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.bg-image {
+  position: absolute;
+  inset: -40px;
+  background-image: url('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=dark+futuristic+abstract+technology+background+with+subtle+blue+purple+gradient+swirls%2C+deep+space+atmosphere%2C+soft+glowing+particles%2C+minimal+elegant+style%2C+4k+quality&image_size=landscape_16_9');
+  background-size: cover;
+  background-position: center;
+  filter: blur(60px) brightness(0.35);
+  transform: scale(1.1);
+}
+
+.bg-noise {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+.svg-container {
+  display: none;
+}
+
+.particles {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 50%;
+  animation: floatUp linear infinite;
+}
+
+@keyframes floatUp {
+  0% { transform: translateY(0) translateX(0) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  50% { opacity: 0.8; }
+  90% { opacity: 0.2; }
+  100% { transform: translateY(-110vh) translateX(40px) scale(1); opacity: 0; }
+}
+
+@keyframes floatUp2 {
+  0% { transform: translateY(0) translateX(0) scale(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  50% { opacity: 0.4; }
+  90% { opacity: 0.1; }
+  100% { transform: translateY(-110vh) translateX(-30px) scale(0.8); opacity: 0; }
+}
+
+.main-content {
+  position: relative;
+  z-index: 2;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 60px 48px 80px;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  margin-bottom: 48px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-logo i {
+  font-size: 1.5rem;
+  color: var(--accent-blue);
+}
+
+.nav-logo span {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+  list-style: none;
+}
+
+.nav-links a {
+  color: var(--text-tertiary);
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  transition: color 0.3s;
+}
+
+.nav-links a:hover { color: var(--text-primary); }
+
+.nav-cta {
+  padding: 8px 18px;
+  border-radius: 50px;
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.3s;
+  letter-spacing: 0.02em;
+}
+
+.nav-cta:hover {
+  background: #7876f0;
+  box-shadow: 0 4px 20px rgba(94,92,230,0.4);
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: 64px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: 50px;
+  background: rgba(255,55,95,0.15);
+  border: 1px solid rgba(255,55,95,0.25);
+  margin-bottom: 28px;
+  backdrop-filter: blur(12px);
+}
+
+.hero-badge i { color: var(--accent-red); font-size: 0.7rem; }
+
+.hero-badge span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-red);
+  letter-spacing: 0.05em;
+}
+
+.hero h1 {
+  font-size: clamp(2.8rem, 5vw, 4.6rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+.hero h1 .gradient-text {
+  background: linear-gradient(135deg, var(--accent-red), var(--accent-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero .subtitle {
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  max-width: 600px;
+  margin: 0 auto 36px;
+}
+
+.hero-stats {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.hero-stat {
+  text-align: center;
+}
+
+.hero-stat .number {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--accent-teal);
+}
+
+.hero-stat .label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: auto;
+  gap: 20px;
+}
+
+.glass-card {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 32px;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.25,0.1,0.25,1);
+  cursor: default;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%, rgba(255,255,255,0.03) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.glass-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.glass-card > * { position: relative; z-index: 2; }
+
+.glass-card:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.09);
+}
+
+.glass-card.highlight-red { border-color: rgba(255,55,95,0.25); }
+.glass-card.highlight-purple { border-color: rgba(175,82,222,0.25); }
+.glass-card.highlight-blue { border-color: rgba(94,92,230,0.25); }
+.glass-card.highlight-teal { border-color: rgba(100,210,255,0.25); }
+.glass-card.highlight-orange { border-color: rgba(255,107,53,0.25); }
+.glass-card.highlight-green { border-color: rgba(48,209,88,0.25); }
+
+.menu-item {
+  position: relative;
+  padding: 10px 14px;
+  border-radius: 12px;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background: rgba(255,255,255,0.06);
+}
+
+.menu-item .zh-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.menu-item .en-subtitle {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.menu-item .highlight-red { color: var(--accent-red); font-weight: 700; }
+.menu-item .highlight-orange { color: var(--accent-orange); font-weight: 700; }
+.menu-item .highlight-purple { color: var(--accent-purple); font-weight: 700; }
+.menu-item .highlight-blue { color: var(--accent-blue); font-weight: 700; }
+.menu-item .highlight-teal { color: var(--accent-teal); font-weight: 700; }
+.menu-item .highlight-green { color: var(--accent-green); font-weight: 700; }
+
+.card-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 50px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 16px;
+}
+
+.card-tag.red { background: rgba(255,55,95,0.15); color: var(--accent-red); }
+.card-tag.purple { background: rgba(175,82,222,0.15); color: var(--accent-purple); }
+.card-tag.blue { background: rgba(94,92,230,0.15); color: var(--accent-blue); }
+.card-tag.teal { background: rgba(100,210,255,0.15); color: var(--accent-teal); }
+.card-tag.orange { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
+.card-tag.green { background: rgba(48,209,88,0.15); color: var(--accent-green); }
+
+.card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+}
+
+.card-icon.red-bg { background: rgba(255,55,95,0.15); color: var(--accent-red); }
+.card-icon.purple-bg { background: rgba(175,82,222,0.15); color: var(--accent-purple); }
+.card-icon.blue-bg { background: rgba(94,92,230,0.15); color: var(--accent-blue); }
+.card-icon.teal-bg { background: rgba(100,210,255,0.15); color: var(--accent-teal); }
+.card-icon.orange-bg { background: rgba(255,107,53,0.15); color: var(--accent-orange); }
+.card-icon.green-bg { background: rgba(48,209,88,0.15); color: var(--accent-green); }
+
+.big-number {
+  font-size: 3.2rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.big-number.red { color: var(--accent-red); }
+.big-number.teal { color: var(--accent-teal); }
+.big-number.purple { color: var(--accent-purple); }
+.big-number.orange { color: var(--accent-orange); }
+.big-number.blue { color: var(--accent-blue); }
+
+.big-number-label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 4px;
+}
+
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.span-4 { grid-column: span 4; }
+.row-span-2 { grid-row: span 2; }
+
+.svg-line-decoration {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.15;
+}
+
+.svg-line-decoration.top-right {
+  top: 10px;
+  right: 10px;
+}
+
+.svg-line-decoration.bottom-left {
+  bottom: 10px;
+  left: 10px;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.feature-item:last-child { border-bottom: none; }
+
+.feature-item i {
+  width: 20px;
+  text-align: center;
+  font-size: 0.75rem;
+}
+
+.feature-item .f-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.feature-item .f-desc {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.02em;
+}
+
+.chart-area {
+  width: 100%;
+  height: 140px;
+  position: relative;
+}
+
+.chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-line.teal { stroke: var(--accent-teal); }
+.chart-line.purple { stroke: var(--accent-purple); }
+.chart-line.red { stroke: var(--accent-red); }
+
+.chart-area-fill {
+  opacity: 0.08;
+}
+
+.chart-area-fill.teal { fill: var(--accent-teal); }
+.chart-area-fill.purple { fill: var(--accent-purple); }
+.chart-area-fill.red { fill: var(--accent-red); }
+
+.chart-dot {
+  fill: #fff;
+  stroke-width: 2;
+}
+
+.chart-dot.teal { stroke: var(--accent-teal); }
+.chart-dot.purple { stroke: var(--accent-purple); }
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.timeline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.timeline-dot.red { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+.timeline-dot.purple { background: var(--accent-purple); box-shadow: 0 0 8px var(--accent-purple); }
+.timeline-dot.teal { background: var(--accent-teal); box-shadow: 0 0 8px var(--accent-teal); }
+
+.timeline-content .t-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.timeline-content .t-time {
+  font-size: 0.68rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.04em;
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-pill {
+  padding: 6px 14px;
+  border-radius: 50px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  color: var(--text-secondary);
+  transition: all 0.3s;
+}
+
+.tag-pill:hover {
+  border-color: rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08);
+  color: #fff;
+}
+
+.footer {
+  text-align: center;
+  padding: 40px 0 30px;
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  position: relative;
+  z-index: 2;
+}
+
+.login-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.login-overlay.show { display: flex; }
+
+.login-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  padding: 48px;
+  width: 100%;
+  max-width: 420px;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  animation: slideUp 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.login-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 50%, rgba(255,255,255,0.03) 100%);
+  pointer-events: none;
+}
+
+.login-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 32px;
+  position: relative;
+  z-index: 2;
+}
+
+.login-header .login-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(94,92,230,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  font-size: 1.6rem;
+  color: var(--accent-blue);
+}
+
+.login-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.login-header p {
+  font-size: 0.82rem;
+  color: var(--text-tertiary);
+}
+
+.login-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 28px;
+}
+
+.login-tab {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.login-tab.active {
+  background: var(--accent-blue);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(94,92,230,0.35);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  position: relative;
+  z-index: 2;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.form-input-wrapper {
+  position: relative;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14px 44px 14px 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-family: inherit;
+  transition: all 0.3s;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--accent-blue);
+  background: rgba(255,255,255,0.06);
+  box-shadow: 0 0 0 3px rgba(94,92,230,0.1);
+}
+
+.form-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.form-input-wrapper i {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-tertiary);
+  font-size: 0.95rem;
+}
+
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.form-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.form-options label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-blue);
+}
+
+.form-options a {
+  font-size: 0.78rem;
+  color: var(--accent-blue);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.form-options a:hover {
+  color: #7876f0;
+}
+
+.login-btn {
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent-blue);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  letter-spacing: 0.04em;
+}
+
+.login-btn:hover {
+  background: #7876f0;
+  box-shadow: 0 6px 24px rgba(94,92,230,0.4);
+}
+
+.login-btn:active {
+  transform: scale(0.98);
+}
+
+.login-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255,255,255,0.1);
+}
+
+.login-divider span {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  letter-spacing: 0.04em;
+}
+
+.social-login {
+  display: flex;
+  gap: 12px;
+}
+
+.social-btn {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.social-btn:hover {
+  border-color: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.06);
+}
+
+.login-error {
+  display: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(255,55,95,0.15);
+  border: 1px solid rgba(255,55,95,0.25);
+  color: var(--accent-red);
+  font-size: 0.78rem;
+  text-align: center;
+  animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.login-error.show { display: block; }
+
+.login-success {
+  display: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(48,209,88,0.15);
+  border: 1px solid rgba(48,209,88,0.25);
+  color: var(--accent-green);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.login-success.show { display: block; }
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-radius: 50px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.user-profile:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+.user-profile .user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.user-profile .user-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.user-profile .user-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(48,209,88,0.15);
+  color: var(--accent-green);
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.user-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 8px;
+  background: rgba(20,20,30,0.95);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 8px;
+  min-width: 180px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+}
+
+.user-menu.show { display: block; }
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.user-menu-item:hover {
+  background: rgba(255,255,255,0.06);
+  color: var(--text-primary);
+}
+
+.user-menu-item i { width: 16px; text-align: center; }
+
+.footer .apple-logo {
+  font-size: 1.4rem;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1200px) {
+  .bento-grid { grid-template-columns: repeat(2, 1fr); }
+  .span-3,.span-4 { grid-column: span 2; }
+  .main-content { padding: 40px 24px 60px; }
+}
+
+@media (max-width: 768px) {
+  .bento-grid { grid-template-columns: 1fr; display: flex; flex-direction: column; }
+  .span-2,.span-3,.span-4 { grid-column: span 1; }
+  .main-content { padding: 24px 16px 40px; }
+  .hero h1 { font-size: 2rem; }
+  .nav-links { display: none; }
+  .hero-stats { gap: 24px; }
+  .hero-stat .number { font-size: 1.8rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="svg-container">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">
+    <defs>
+      <filter id="liquid-glass" x="-20%" y="-20%" width="140%" height="140%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="12" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+        <feColorMatrix in="displaced" type="saturate" values="0.8" result="toned" />
+        <feGaussianBlur in="toned" stdDeviation="0.5" result="blurred" />
+        <feBlend in="SourceGraphic" in2="blurred" mode="screen" />
+      </filter>
+      <filter id="glow-red">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <filter id="glow-teal">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+</div>
+
+<div class="bg-wrapper">
+  <div class="bg-image"></div>
+  <div class="bg-noise"></div>
+</div>
+
+<div class="particles" id="particles"></div>
+
+<div class="main-content">
+
+  <section class="hero">
+    <div class="hero-badge">
+      <i class="fas fa-circle" style="font-size:0.4rem;color:var(--accent-teal);"></i>
+      <span>经典棋类 · 策略对决 · 千古无同局</span>
+    </div>
+    <h1>
+      Gomoku<br><span class="gradient-text">五子棋</span>
+    </h1>
+    <p class="subtitle">
+      黑白对弈 · 智慧交锋 · 横竖斜连五子即胜 · 与全球棋手一决高下
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="number">15×15</div>
+        <div class="label">标准棋盘</div>
+      </div>
+      <div class="hero-stat">
+        <div class="number">5连</div>
+        <div class="label">获胜条件</div>
+      </div>
+      <div class="hero-stat">
+        <div class="number">AI</div>
+        <div class="label">智能对手</div>
+      </div>
+      <div class="hero-stat">
+        <div class="number">∞</div>
+        <div class="label">无限可能</div>
+      </div>
+    </div>
+    <div style="margin-top:36px;">
+      <a href="#" class="nav-cta" onclick="startGame()" style="display:inline-flex;align-items:center;gap:10px;padding:14px 36px;font-size:1rem;border-radius:50px;background:linear-gradient(135deg,var(--accent-red),var(--accent-purple));">
+        <span>开始对弈</span>
+        <i class="fas fa-chess-board"></i>
+      </a>
+    </div>
+  </section>
+
+  <div class="bento-grid">
+
+    <div class="glass-card span-2 row-span-2 highlight-red">
+      <svg class="svg-line-decoration top-right" width="60" height="60" viewBox="0 0 60 60">
+        <circle cx="50" cy="10" r="30" fill="none" stroke="rgba(255,55,95,0.3)" stroke-width="0.5"/>
+        <circle cx="50" cy="10" r="20" fill="none" stroke="rgba(255,55,95,0.2)" stroke-width="0.5"/>
+      </svg>
+      <span class="card-tag red">游戏规则</span>
+      <div class="big-number red">5连</div>
+      <div class="big-number-label">Line Up · 五子连珠即获胜</div>
+      <div style="margin-top:20px;">
+        <div class="menu-item">
+          <div class="zh-title">横线连珠</div>
+          <div class="en-subtitle">Horizontal <span class="highlight-red">Five</span> in a Row</div>
+        </div>
+        <div class="menu-item">
+          <div class="zh-title">竖线连珠</div>
+          <div class="en-subtitle"><span class="highlight-orange">Vertical</span> Five in a Row</div>
+        </div>
+        <div class="menu-item">
+          <div class="zh-title">对角线连珠</div>
+          <div class="en-subtitle">Diagonal <span class="highlight-purple">Connection</span></div>
+        </div>
+      </div>
+      <div class="chart-area" style="margin-top:20px;">
+        <svg class="chart-svg" viewBox="0 0 400 100" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="gradRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ff375f" stop-opacity="0.3"/>
+              <stop offset="100%" stop-color="#ff375f" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0,80 Q50,70 100,60 T200,35 T300,20 T400,10" class="chart-line red" />
+          <path d="M0,80 Q50,70 100,60 T200,35 T300,20 T400,10 L400,100 L0,100 Z" fill="url(#gradRed)" opacity="0.4"/>
+          <circle cx="200" cy="35" r="4" class="chart-dot red" />
+          <circle cx="400" cy="10" r="4" class="chart-dot red" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="glass-card highlight-purple">
+      <div class="card-icon purple-bg"><i class="fas fa-chess-board"></i></div>
+      <div class="big-number purple">15</div>
+      <div class="big-number-label">× 15 标准棋盘</div>
+      <div style="margin-top:6px;">
+        <div class="menu-item">
+          <div class="zh-title">经典棋盘规格</div>
+          <div class="en-subtitle"><span class="highlight-purple">225</span> 个交叉点</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card highlight-blue">
+      <div class="card-icon blue-bg"><i class="fas fa-robot"></i></div>
+      <div class="big-number blue">AI</div>
+      <div class="big-number-label">智能对手</div>
+      <div style="margin-top:8px;">
+        <div class="menu-item">
+          <div class="zh-title">贪心策略引擎</div>
+          <div class="en-subtitle">Greedy <span class="highlight-blue">Algorithm</span> AI</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card span-2 highlight-teal row-span-2">
+      <svg class="svg-line-decoration bottom-left" width="80" height="80" viewBox="0 0 80 80">
+        <line x1="10" y1="70" x2="70" y2="70" stroke="rgba(100,210,255,0.25)" stroke-width="0.5"/>
+        <line x1="10" y1="50" x2="60" y2="50" stroke="rgba(100,210,255,0.15)" stroke-width="0.5"/>
+        <line x1="10" y1="30" x2="50" y2="30" stroke="rgba(100,210,255,0.08)" stroke-width="0.5"/>
+      </svg>
+      <span class="card-tag teal">游戏模式</span>
+      <div class="big-number teal">2种</div>
+      <div class="big-number-label">Game Modes</div>
+      <div class="feature-list" style="margin-top:18px;">
+        <div class="feature-item">
+          <i class="fas fa-user-friends" style="color:var(--accent-teal);"></i>
+          <div>
+            <div class="f-title">人人对战 · 双人对弈</div>
+            <div class="f-desc">PvP · 同屏对战 · 轮流落子</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <i class="fas fa-robot" style="color:var(--accent-purple);"></i>
+          <div>
+            <div class="f-title">人机对战 · AI 挑战</div>
+            <div class="f-desc">PvE · 贪心策略 · 智能防守</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <i class="fas fa-highlighter" style="color:var(--accent-red);"></i>
+          <div>
+            <div class="f-title">胜利高亮 · 连珠动画</div>
+            <div class="f-desc">Win Highlight · 发光连线特效</div>
+          </div>
+        </div>
+        <div class="feature-item">
+          <i class="fas fa-redo" style="color:var(--accent-green);"></i>
+          <div>
+            <div class="f-title">随时重来 · 无限对局</div>
+            <div class="f-desc">Restart · 一键重置棋盘</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card highlight-orange">
+      <span class="card-tag orange">段位</span>
+      <div class="big-number orange" style="font-size:2.2rem;">段位系统</div>
+      <div class="big-number-label" style="margin-top:8px;">Ranking System</div>
+      <div class="tag-cloud" style="margin-top:16px;">
+        <span class="tag-pill">初段</span>
+        <span class="tag-pill">三段</span>
+        <span class="tag-pill">五段</span>
+        <span class="tag-pill">七段</span>
+        <span class="tag-pill">九段</span>
+      </div>
+    </div>
+
+    <div class="glass-card highlight-green">
+      <div class="card-icon green-bg"><i class="fas fa-trophy"></i></div>
+      <div style="margin-top:8px;">
+        <div class="menu-item">
+          <div class="zh-title">排行榜</div>
+          <div class="en-subtitle"><span class="highlight-green">Leaderboard</span></div>
+        </div>
+        <div class="menu-item">
+          <div class="zh-title">战绩统计</div>
+          <div class="en-subtitle">Win <span class="highlight-teal">Statistics</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card span-3 highlight-purple">
+      <span class="card-tag purple">策略技巧</span>
+      <div class="timeline" style="margin-top:4px;">
+        <div class="timeline-item">
+          <div class="timeline-dot red"></div>
+          <div class="timeline-content">
+            <div class="t-title">开局 · 先手优势</div>
+            <div class="t-time">黑棋先手，占据天元或星位，争取主动布局</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot purple"></div>
+          <div class="timeline-content">
+            <div class="t-title">中局 · 攻守兼备</div>
+            <div class="t-time">同时发展己方连子并堵截对手，双活三必胜</div>
+          </div>
+        </div>
+        <div class="timeline-item">
+          <div class="timeline-dot teal"></div>
+          <div class="timeline-content">
+            <div class="t-title">残局 · 致命一击</div>
+            <div class="t-time">四三组合、冲四活三，精准计算一举获胜</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card highlight-blue">
+      <div class="card-icon blue-bg"><i class="fas fa-globe-asia"></i></div>
+      <div style="margin-top:8px;">
+        <div class="menu-item">
+          <div class="zh-title">在线对战</div>
+          <div class="en-subtitle"><span class="highlight-blue">Online</span> Matchmaking</div>
+        </div>
+        <div class="menu-item">
+          <div class="zh-title">中文界面</div>
+          <div class="en-subtitle">Mandarin <span class="highlight-red">UI</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card span-4 highlight-teal">
+      <span class="card-tag teal">平台支持</span>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;">
+        <div class="menu-item" style="flex:1;min-width:140px;">
+          <div class="zh-title">Web 网页版</div>
+          <div class="en-subtitle"><span class="highlight-teal">HTML5</span> Canvas</div>
+        </div>
+        <div class="menu-item" style="flex:1;min-width:140px;">
+          <div class="zh-title">双人对弈</div>
+          <div class="en-subtitle"><span class="highlight-purple">PvP</span> Mode</div>
+        </div>
+        <div class="menu-item" style="flex:1;min-width:140px;">
+          <div class="zh-title">人机对战</div>
+          <div class="en-subtitle"><span class="highlight-orange">AI</span> Opponent</div>
+        </div>
+        <div class="menu-item" style="flex:1;min-width:140px;">
+          <div class="zh-title">响应式设计</div>
+          <div class="en-subtitle">Responsive <span class="highlight-red">Layout</span></div>
+        </div>
+        <div class="menu-item" style="flex:1;min-width:140px;">
+          <div class="zh-title">纯前端实现</div>
+          <div class="en-subtitle"><span class="highlight-green">Vanilla</span> JS</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-header">
+      <div class="login-icon"><i class="fas fa-chess-board"></i></div>
+      <h2>五子棋对战</h2>
+      <p>登录您的游戏账户，开启精彩对弈</p>
+    </div>
+
+    <div class="login-tabs">
+      <button class="login-tab active" id="tabLogin" onclick="switchTab('login')">登录</button>
+      <button class="login-tab" id="tabRegister" onclick="switchTab('register')">注册</button>
+    </div>
+
+    <div id="loginForm">
+      <div class="login-error" id="loginError"></div>
+      <div class="login-success" id="loginSuccess"></div>
+      <form class="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="loginEmail">用户名 / 邮箱</label>
+          <div class="form-input-wrapper">
+            <input type="text" id="loginEmail" class="form-input" placeholder="请输入用户名或邮箱" required>
+            <i class="fas fa-user"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">密码</label>
+          <div class="form-input-wrapper">
+            <input type="password" id="loginPassword" class="form-input" placeholder="••••••••" required>
+            <i class="fas fa-lock"></i>
+          </div>
+        </div>
+        <div class="form-options">
+          <label><input type="checkbox" id="rememberMe"> 记住我</label>
+          <a href="#">忘记密码?</a>
+        </div>
+        <button type="submit" class="login-btn">登 录</button>
+      </form>
+
+      <div class="login-divider">
+        <span>快捷登录</span>
+      </div>
+
+      <div class="social-login">
+        <button class="social-btn" onclick="socialLogin('wechat')"><i class="fab fa-weixin"></i></button>
+        <button class="social-btn" onclick="socialLogin('qq')"><i class="fab fa-qq"></i></button>
+        <button class="social-btn" onclick="socialLogin('weibo')"><i class="fab fa-weibo"></i></button>
+      </div>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <div class="login-error" id="registerError"></div>
+      <div class="login-success" id="registerSuccess"></div>
+      <form class="login-form" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="registerName">玩家昵称</label>
+          <div class="form-input-wrapper">
+            <input type="text" id="registerName" class="form-input" placeholder="起一个酷炫的棋手名" required>
+            <i class="fas fa-chess-knight"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="registerEmail">邮箱地址</label>
+          <div class="form-input-wrapper">
+            <input type="email" id="registerEmail" class="form-input" placeholder="your@email.com" required>
+            <i class="fas fa-envelope"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="registerPassword">密码</label>
+          <div class="form-input-wrapper">
+            <input type="password" id="registerPassword" class="form-input" placeholder="••••••••" required>
+            <i class="fas fa-lock"></i>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="registerConfirm">确认密码</label>
+          <div class="form-input-wrapper">
+            <input type="password" id="registerConfirm" class="form-input" placeholder="••••••••" required>
+            <i class="fas fa-lock"></i>
+          </div>
+        </div>
+        <div class="form-options">
+          <label><input type="checkbox" required> 同意用户协议和隐私政策</label>
+        </div>
+        <button type="submit" class="login-btn">注册棋手账户</button>
+      </form>
+    </div>
+
+    <button 
+      style="position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);color:var(--text-secondary);cursor:pointer;transition:all 0.3s;"
+      onclick="hideLogin()"
+    >
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+</div>
+
+<footer class="footer">
+    <div class="apple-logo"><i class="fas fa-chess-board"></i></div>
+    <p>五子棋 · Gomoku · 黑白对弈 · 策略与智慧的较量</p>
+    <p style="margin-top:6px;">© 2026 Gomoku Online. All rights reserved. 仅供学习交流使用。</p>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  const container = document.getElementById('particles');
+  const count = 40;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.classList.add('particle');
+    p.style.left = Math.random() * 100 + '%';
+    p.style.bottom = -(Math.random() * 20) + '%';
+    p.style.width = (1 + Math.random() * 2.5) + 'px';
+    p.style.height = p.style.width;
+    p.style.animationDuration = (8 + Math.random() * 18) + 's';
+    p.style.animationDelay = Math.random() * 15 + 's';
+    p.style.animationName = Math.random() > 0.5 ? 'floatUp' : 'floatUp2';
+    p.style.opacity = (0.2 + Math.random() * 0.5);
+    container.appendChild(p);
+  }
+})();
+
+let isLoggedIn = false;
+
+function startGame() {
+  if (isLoggedIn) {
+    window.location.href = 'gomoku.html';
+  } else {
+    showLogin();
+  }
+}
+
+function showLogin() {
+  document.getElementById('loginOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function hideLogin() {
+  document.getElementById('loginOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+  clearLoginErrors();
+}
+
+function switchTab(tab) {
+  if (tab === 'login') {
+    document.getElementById('tabLogin').classList.add('active');
+    document.getElementById('tabRegister').classList.remove('active');
+    document.getElementById('loginForm').style.display = 'block';
+    document.getElementById('registerForm').style.display = 'none';
+  } else {
+    document.getElementById('tabRegister').classList.add('active');
+    document.getElementById('tabLogin').classList.remove('active');
+    document.getElementById('registerForm').style.display = 'block';
+    document.getElementById('loginForm').style.display = 'none';
+  }
+  clearLoginErrors();
+}
+
+function clearLoginErrors() {
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginSuccess').classList.remove('show');
+  document.getElementById('registerError').classList.remove('show');
+  document.getElementById('registerSuccess').classList.remove('show');
+}
+
+function handleLogin(event) {
+  event.preventDefault();
+  clearLoginErrors();
+  
+  const username = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  
+  if (!username || !password) {
+    document.getElementById('loginError').textContent = '请填写用户名和密码';
+    document.getElementById('loginError').classList.add('show');
+    return;
+  }
+  
+  document.getElementById('loginSuccess').textContent = '登录成功！欢迎回来，棋手！';
+  document.getElementById('loginSuccess').classList.add('show');
+  
+  setTimeout(() => {
+    hideLogin();
+    isLoggedIn = true;
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('userSection').style.display = 'block';
+  }, 1500);
+}
+
+function handleRegister(event) {
+  event.preventDefault();
+  clearLoginErrors();
+  
+  const name = document.getElementById('registerName').value;
+  const email = document.getElementById('registerEmail').value;
+  const password = document.getElementById('registerPassword').value;
+  const confirm = document.getElementById('registerConfirm').value;
+  
+  if (!name || !email || !password || !confirm) {
+    document.getElementById('registerError').textContent = '请填写所有字段';
+    document.getElementById('registerError').classList.add('show');
+    return;
+  }
+  
+  if (!email.includes('@')) {
+    document.getElementById('registerError').textContent = '请输入有效的邮箱地址';
+    document.getElementById('registerError').classList.add('show');
+    return;
+  }
+  
+  if (password.length < 6) {
+    document.getElementById('registerError').textContent = '密码至少需要6个字符';
+    document.getElementById('registerError').classList.add('show');
+    return;
+  }
+  
+  if (password !== confirm) {
+    document.getElementById('registerError').textContent = '两次输入的密码不一致';
+    document.getElementById('registerError').classList.add('show');
+    return;
+  }
+  
+  document.getElementById('registerSuccess').textContent = '注册成功！欢迎加入五子棋！';
+  document.getElementById('registerSuccess').classList.add('show');
+  
+  setTimeout(() => {
+    hideLogin();
+    isLoggedIn = true;
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('userSection').style.display = 'block';
+  }, 1500);
+}
+
+function socialLogin(provider) {
+  clearLoginErrors();
+  const names = { wechat: '微信', qq: 'QQ', weibo: '微博' };
+  document.getElementById('loginSuccess').textContent = `正在通过 ${names[provider] || provider} 登录...`;
+  document.getElementById('loginSuccess').classList.add('show');
+  
+  setTimeout(() => {
+    hideLogin();
+    isLoggedIn = true;
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('userSection').style.display = 'block';
+  }, 1500);
+}
+
+function toggleUserMenu() {
+  const menu = document.getElementById('userMenu');
+  menu.classList.toggle('show');
+}
+
+function logout() {
+  document.getElementById('userMenu').classList.remove('show');
+  isLoggedIn = false;
+  document.getElementById('userSection').style.display = 'none';
+  document.getElementById('authSection').style.display = 'block';
+}
+
+function editProfile() {
+  document.getElementById('userMenu').classList.remove('show');
+  alert('个人资料功能即将开放，敬请期待！');
+}
+
+function viewSchedule() {
+  document.getElementById('userMenu').classList.remove('show');
+  alert('对战记录功能即将开放，敬请期待！');
+}
+
+function viewBadges() {
+  document.getElementById('userMenu').classList.remove('show');
+  alert('成就系统即将开放，敬请期待！');
+}
+
+document.addEventListener('click', (event) => {
+  const userMenu = document.getElementById('userMenu');
+  const userProfile = document.querySelector('.user-profile');
+  if (userMenu && userMenu.classList.contains('show') && 
+      !userProfile.contains(event.target) && 
+      !userMenu.contains(event.target)) {
+    userMenu.classList.remove('show');
+  }
+  
+  const loginOverlay = document.getElementById('loginOverlay');
+  if (loginOverlay && loginOverlay.classList.contains('show') && 
+      event.target === loginOverlay) {
+    hideLogin();
+  }
+});
+</script>
+
+</body>
+</html>

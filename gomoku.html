@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋 - Gomoku</title>
+<style>
+:root {
+  --bg: #1a1a2e;
+  --board: #dcb468;
+  --board-dark: #c9a24e;
+  --text: #e0e0e0;
+  --black: #2d2d2d;
+  --white: #f0f0f0;
+  --accent: #e94560;
+  --accent2: #0f3460;
+  --card-bg: rgba(255,255,255,0.06);
+  --border: rgba(255,255,255,0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(233,68,96,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(15,52,96,0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(233,68,96,0.05) 0%, transparent 50%);
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 700px;
+}
+
+.header h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-align: center;
+  flex: 1;
+}
+
+.header h1 span {
+  background: linear-gradient(135deg, #e94560, #ff6b6b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  border-radius: 16px;
+  background: rgba(255,55,95,0.15);
+  border: 1px solid rgba(255,55,95,0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ff375f;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-decoration: none;
+}
+
+.btn-back:hover {
+  background: rgba(255,55,95,0.25);
+  box-shadow: 0 8px 24px rgba(233,68,96,0.4);
+  color: #ff6b6b;
+  transform: translateY(-2px);
+}
+
+.user-info-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.user-avatar-sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #af52de, #5e5ce6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.user-name-text {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.user-rank-text {
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 0.04em;
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 28px;
+  backdrop-filter: blur(12px);
+}
+
+.mode-selector {
+  display: flex;
+  gap: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 10px;
+  padding: 4px;
+}
+
+.mode-btn {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #aaa;
+  background: transparent;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+
+.mode-btn.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(233,68,96,0.35);
+}
+
+.mode-btn:hover:not(.active) {
+  color: #ddd;
+  background: rgba(255,255,255,0.05);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ccc;
+}
+
+.status .stone {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+
+.stone.black-stone { background: radial-gradient(circle at 35% 35%, #555, #1a1a1a); }
+.stone.white-stone { background: radial-gradient(circle at 35% 35%, #fff, #c8c8c8); }
+
+.btn-restart {
+  padding: 10px 24px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.05);
+  color: #ddd;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  backdrop-filter: blur(8px);
+}
+
+.btn-restart:hover {
+  background: rgba(255,255,255,0.12);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(233,68,96,0.25);
+}
+
+.board-wrapper {
+  position: relative;
+  padding: 20px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+canvas {
+  display: block;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.coord-labels-top,
+.coord-labels-left {
+  position: absolute;
+  display: flex;
+  color: rgba(255,255,255,0.45);
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.coord-labels-top {
+  top: 6px;
+  left: 20px;
+  right: 20px;
+  justify-content: space-around;
+}
+
+.coord-labels-left {
+  left: 6px;
+  top: 20px;
+  bottom: 20px;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.result-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(6px);
+}
+
+.result-overlay.show { display: flex; }
+
+.result-card {
+  background: rgba(30,30,50,0.9);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 20px;
+  padding: 40px 48px;
+  text-align: center;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes popIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.result-card h2 {
+  font-size: 1.8rem;
+  color: #fff;
+  margin-bottom: 8px;
+}
+
+.result-card .winner-highlight {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.result-card .winner-highlight.black { color: #ccc; }
+.result-card .winner-highlight.white { color: #e94560; }
+
+.result-card button {
+  padding: 12px 36px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.result-card button:hover {
+  background: #ff6b6b;
+  box-shadow: 0 6px 24px rgba(233,68,96,0.4);
+}
+
+@media (max-width: 700px) {
+  .container { padding: 16px; gap: 16px; }
+  .header h1 { font-size: 1.5rem; }
+  .panel { padding: 12px 16px; gap: 12px; }
+  .btn-back { padding: 10px 18px; font-size: 0.88rem; gap: 8px; white-space: nowrap; }
+  .user-info-bar { padding: 8px 14px; gap: 10px; }
+  .user-avatar-sm { width: 34px; height: 34px; font-size: 0.85rem; }
+  .user-name-text { font-size: 0.82rem; }
+  .user-rank-text { font-size: 0.64rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <a href="index.html" class="btn-back"><i class="fas fa-arrow-left"></i> 返回</a>
+    <h1>五子棋 <span>Gomoku</span></h1>
+    <div class="user-info-bar">
+      <div class="user-avatar-sm">⚫</div>
+      <div class="user-details">
+        <div class="user-name-text">棋手</div>
+        <div class="user-rank-text">🏆 9段</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="pvp" onclick="setMode('pvp')">👥 人人对战</button>
+      <button class="mode-btn" data-mode="pve" onclick="setMode('pve')">🤖 人机对战</button>
+    </div>
+    <div class="status" id="statusDisplay">
+      <span class="stone black-stone"></span>
+      <span id="currentPlayerText">黑棋落子</span>
+    </div>
+    <button class="btn-restart" onclick="restartGame()">🔄 重新开始</button>
+  </div>
+
+  <div class="board-wrapper" id="boardWrapper">
+    <canvas id="boardCanvas"></canvas>
+  </div>
+</div>
+
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card">
+    <h2>🏆 游戏结束</h2>
+    <div class="winner-highlight" id="winnerText"></div>
+    <button onclick="restartGame()">再来一局</button>
+  </div>
+</div>
+
+<script>
+const BOARD_SIZE = 15;
+const CELL_SIZE = 36;
+const PADDING = 28;
+const STONE_RADIUS = 15;
+const CANVAS_SIZE = CELL_SIZE * (BOARD_SIZE - 1) + PADDING * 2;
+
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = CANVAS_SIZE;
+canvas.height = CANVAS_SIZE;
+
+let board = [];
+let currentPlayer = 1; // 1 = 黑棋, 2 = 白棋
+let gameMode = 'pvp'; // 'pvp' | 'pve'
+let gameOver = false;
+let winLine = null; // { cells: [[r,c],...] }
+let aiThinking = false;
+
+function initBoard() {
+  board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
+  currentPlayer = 1;
+  gameOver = false;
+  winLine = null;
+  aiThinking = false;
+  updateStatus();
+  hideResult();
+  drawBoard();
+}
+
+function setMode(mode) {
+  if (mode === gameMode) return;
+  gameMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.mode-btn[data-mode="${mode}"]`).classList.add('active');
+  restartGame();
+}
+
+function restartGame() {
+  initBoard();
+}
+
+function getCellFromPos(x, y) {
+  const col = Math.round((x - PADDING) / CELL_SIZE);
+  const row = Math.round((y - PADDING) / CELL_SIZE);
+  if (col < 0 || col >= BOARD_SIZE || row < 0 || row >= BOARD_SIZE) return null;
+  const cx = PADDING + col * CELL_SIZE;
+  const cy = PADDING + row * CELL_SIZE;
+  const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+  if (dist > STONE_RADIUS + 2) return null;
+  return { row, col };
+}
+
+canvas.addEventListener('click', (e) => {
+  if (gameOver || aiThinking) return;
+  if (gameMode === 'pve' && currentPlayer === 2) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = CANVAS_SIZE / rect.width;
+  const scaleY = CANVAS_SIZE / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+
+  const cell = getCellFromPos(x, y);
+  if (!cell) return;
+  if (board[cell.row][cell.col] !== 0) return;
+
+  placeStone(cell.row, cell.col);
+});
+
+function placeStone(row, col) {
+  board[row][col] = currentPlayer;
+  drawBoard();
+
+  const result = checkWin(row, col, currentPlayer);
+  if (result) {
+    gameOver = true;
+    winLine = result;
+    drawBoard();
+    showResult(currentPlayer);
+    return;
+  }
+
+  if (isBoardFull()) {
+    gameOver = true;
+    showResult(0); // 平局
+    return;
+  }
+
+  currentPlayer = currentPlayer === 1 ? 2 : 1;
+  updateStatus();
+
+  if (gameMode === 'pve' && currentPlayer === 2 && !gameOver) {
+    aiThinking = true;
+    setTimeout(aiMove, 300);
+  }
+}
+
+function aiMove() {
+  if (gameOver) { aiThinking = false; return; }
+
+  const move = findBestMove();
+  if (move) {
+    board[move.row][move.col] = 2;
+    drawBoard();
+
+    const result = checkWin(move.row, move.col, 2);
+    if (result) {
+      gameOver = true;
+      winLine = result;
+      drawBoard();
+      showResult(2);
+      aiThinking = false;
+      return;
+    }
+
+    if (isBoardFull()) {
+      gameOver = true;
+      showResult(0);
+      aiThinking = false;
+      return;
+    }
+  }
+
+  currentPlayer = 1;
+  updateStatus();
+  aiThinking = false;
+}
+
+function findBestMove() {
+  let bestScore = -Infinity;
+  let bestMove = null;
+
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      if (board[r][c] !== 0) continue;
+      if (!hasNeighbor(r, c)) continue;
+
+      const defendScore = evaluatePosition(r, c, 1) * 1.1;
+      const attackScore = evaluatePosition(r, c, 2);
+      const score = Math.max(defendScore, attackScore);
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestMove = { row: r, col: c };
+      }
+    }
+  }
+
+  if (!bestMove) {
+    const empty = [];
+    for (let r = 0; r < BOARD_SIZE; r++)
+      for (let c = 0; c < BOARD_SIZE; c++)
+        if (board[r][c] === 0) empty.push({ row: r, col: c });
+    if (empty.length > 0) {
+      bestMove = empty[Math.floor(Math.random() * empty.length)];
+    }
+  }
+
+  return bestMove;
+}
+
+function hasNeighbor(row, col) {
+  for (let dr = -2; dr <= 2; dr++) {
+    for (let dc = -2; dc <= 2; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = row + dr, nc = col + dc;
+      if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE && board[nr][nc] !== 0) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function evaluatePosition(row, col, player) {
+  const directions = [[0,1],[1,0],[1,1],[1,-1]];
+  let score = 0;
+
+  for (const [dr, dc] of directions) {
+    let count = 1;
+    let openEnds = 0;
+
+    let r = row - dr, c = col - dc;
+    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+      count++;
+      r -= dr;
+      c -= dc;
+    }
+    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === 0) openEnds++;
+
+    r = row + dr;
+    c = col + dc;
+    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+      count++;
+      r += dr;
+      c += dc;
+    }
+    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === 0) openEnds++;
+
+    if (count >= 5) score += 100000;
+    else if (count === 4 && openEnds >= 2) score += 10000;
+    else if (count === 4 && openEnds === 1) score += 1000;
+    else if (count === 3 && openEnds >= 2) score += 500;
+    else if (count === 3 && openEnds === 1) score += 100;
+    else if (count === 2 && openEnds >= 2) score += 50;
+    else if (count === 2 && openEnds === 1) score += 10;
+    else if (count === 1 && openEnds >= 2) score += 5;
+  }
+
+  return score;
+}
+
+function checkWin(row, col, player) {
+  const directions = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of directions) {
+    const cells = [[row, col]];
+    let r = row - dr, c = col - dc;
+    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+      cells.unshift([r, c]);
+      r -= dr;
+      c -= dc;
+    }
+    r = row + dr;
+    c = col + dc;
+    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === player) {
+      cells.push([r, c]);
+      r += dr;
+      c += dc;
+    }
+    if (cells.length >= 5) return { cells };
+  }
+  return null;
+}
+
+function isBoardFull() {
+  for (let r = 0; r < BOARD_SIZE; r++)
+    for (let c = 0; c < BOARD_SIZE; c++)
+      if (board[r][c] === 0) return false;
+  return true;
+}
+
+function updateStatus() {
+  const el = document.getElementById('currentPlayerText');
+  const stoneEl = document.querySelector('#statusDisplay .stone');
+  stoneEl.className = 'stone ' + (currentPlayer === 1 ? 'black-stone' : 'white-stone');
+  el.textContent = currentPlayer === 1 ? '黑棋落子' : '白棋落子';
+}
+
+function showResult(winner) {
+  const overlay = document.getElementById('resultOverlay');
+  const text = document.getElementById('winnerText');
+  overlay.classList.add('show');
+  text.className = 'winner-highlight';
+
+  if (winner === 0) {
+    text.textContent = '🤝 平局！';
+    text.style.color = '#ffd700';
+  } else if (winner === 1) {
+    text.textContent = '⚫ 黑棋获胜！';
+    text.classList.add('black');
+  } else {
+    text.textContent = '⚪ 白棋获胜！';
+    text.classList.add('white');
+  }
+}
+
+function hideResult() {
+  document.getElementById('resultOverlay').classList.remove('show');
+}
+
+function drawBoard() {
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+  ctx.fillStyle = '#dcb468';
+  ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+  ctx.strokeStyle = '#5a4a2a';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < BOARD_SIZE; i++) {
+    const pos = PADDING + i * CELL_SIZE;
+    ctx.beginPath();
+    ctx.moveTo(PADDING, pos);
+    ctx.lineTo(PADDING + (BOARD_SIZE - 1) * CELL_SIZE, pos);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(pos, PADDING);
+    ctx.lineTo(pos, PADDING + (BOARD_SIZE - 1) * CELL_SIZE);
+    ctx.stroke();
+  }
+
+  const starPoints = [
+    [3,3],[3,7],[3,11],[7,3],[7,7],[7,11],[11,3],[11,7],[11,11]
+  ];
+  ctx.fillStyle = '#5a4a2a';
+  for (const [r, c] of starPoints) {
+    const cx = PADDING + c * CELL_SIZE;
+    const cy = PADDING + r * CELL_SIZE;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      if (board[r][c] === 0) continue;
+      const cx = PADDING + c * CELL_SIZE;
+      const cy = PADDING + r * CELL_SIZE;
+
+      if (board[r][c] === 1) {
+        const grad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, STONE_RADIUS);
+        grad.addColorStop(0, '#666');
+        grad.addColorStop(1, '#111');
+        ctx.fillStyle = grad;
+      } else {
+        const grad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, STONE_RADIUS);
+        grad.addColorStop(0, '#fff');
+        grad.addColorStop(1, '#bbb');
+        ctx.fillStyle = grad;
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, STONE_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+
+      if (board[r][c] === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.beginPath();
+        ctx.arc(cx - 3, cy - 3, STONE_RADIUS * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  if (winLine) {
+    const winSet = new Set(winLine.cells.map(([r, c]) => `${r},${c}`));
+
+    ctx.strokeStyle = '#e94560';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#e94560';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    const first = winLine.cells[0];
+    const last = winLine.cells[winLine.cells.length - 1];
+    ctx.moveTo(PADDING + first[1] * CELL_SIZE, PADDING + first[0] * CELL_SIZE);
+    ctx.lineTo(PADDING + last[1] * CELL_SIZE, PADDING + last[0] * CELL_SIZE);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    for (const [r, c] of winLine.cells) {
+      const cx = PADDING + c * CELL_SIZE;
+      const cy = PADDING + r * CELL_SIZE;
+
+      ctx.strokeStyle = '#e94560';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#e94560';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, STONE_RADIUS + 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  
+}
+
+initBoard();
+</script>
+</body>
+</html>
